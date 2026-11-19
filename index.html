@@ -542,6 +542,33 @@ button.pg-cal-d.hab:hover { background: rgba(246,233,33,.25); }
 @media (max-width: 700px) { .pg-hero { grid-template-columns: 1fr; gap: 10px; } .pg-hero-pct { font-size: 52px; } }
 @media (max-width: 900px) { .pg-row2 { grid-template-columns: 1fr; } .pg-cli-card .pg-cli-grid { grid-template-columns: 1fr 1fr; } }
 
+/* Venta comparada (nominal / $ constantes / US$) */
+.pg-cmp-modo { display: inline-flex; background: rgba(255,255,255,.06); border: 1px solid var(--border-dark); border-radius: 10px; padding: 3px; gap: 2px; }
+.pg-cmp-modo button { background: transparent; border: none; color: var(--muted-dark); font: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.pg-cmp-modo button[aria-pressed="true"] { background: var(--yellow); color: var(--ink, #1D1D1F); }
+.pg-cmp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+.pg-cmp-k { background: rgba(255,255,255,.04); border: 1px solid var(--border-dark); border-radius: 12px; padding: 14px 16px; }
+.pg-cmp-k .lbl { font-size: 10.5px; color: var(--muted-dark); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.pg-cmp-k .v { font-size: 26px; font-weight: 900; color: #fff; margin-top: 4px; letter-spacing: -.5px; }
+.pg-cmp-k .s { font-size: 11.5px; color: var(--muted-dark); margin-top: 4px; }
+.pg-cmp-k .otras { font-size: 11px; color: var(--muted-dark); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.pg-cmp-k .otras b { font-weight: 700; }
+.pg-cmp-up { color: #34c759 !important; } .pg-cmp-down { color: #ff453a !important; } .pg-cmp-na { color: var(--muted-dark) !important; }
+.pg-cmp-ctrl { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; font-size: 12px; color: var(--muted-dark); }
+.pg-cmp-ctrl label { display: inline-flex; align-items: center; gap: 6px; }
+#pg-cmp-tabla { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.pg-cmp-t { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 12.5px; }
+.pg-cmp-t th { text-align: right; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted-dark); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--border-dark); }
+.pg-cmp-t th:first-child, .pg-cmp-t td:first-child { text-align: left; }
+.pg-cmp-t td { text-align: right; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,.05); color: #fff; white-space: nowrap; }
+.pg-cmp-t td:first-child { white-space: normal; max-width: 280px; }
+.pg-cmp-t td.var { font-weight: 800; }
+.pg-cmp-t tr.tot td { font-weight: 800; border-top: 1px solid var(--border-dark); }
+.pg-cmp-mas { background: none; border: none; color: var(--yellow); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 8px 0 0; }
+.pg-cmp-nota { font-size: 11px; color: var(--muted-dark); margin-top: 12px; line-height: 1.5; }
+.pg-cmp-cargando { grid-column: 1/-1; color: var(--muted-dark); font-size: 12.5px; }
+@media (max-width: 700px) { .pg-cmp-kpis { grid-template-columns: 1fr; } .pg-cmp-k .v { font-size: 22px; } }
+
 .pg-cli-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .pg-cli-item { text-align: center; padding: 18px 10px; border-radius: 12px; background: rgba(255,255,255,.03); }
 .pg-cli-item .val { font-size: 30px; font-weight: 800; color: #fff; }
@@ -1123,6 +1150,35 @@ button.pg-cal-d.hab:hover { background: rgba(246,233,33,.25); }
         </details>
       </div>
 
+      <div class="pg-gap-card pg-cmp-card" id="pg-cmp-card">
+        <div class="pg-gap-head">
+          <h2>📈 Venta comparada — <span id="pg-cmp-titulo">este mes</span><span class="ayuda" title="Venta confirmada (pedidos de Odoo, neto sin IVA) del mes elegido arriba contra el mes anterior y contra el mismo mes del año pasado. Si el mes está en curso se comparan los mismos días. $ constantes = los meses anteriores llevados a pesos de este mes con el IPC de INDEC. US$ = dólar oficial vendedor promedio de cada mes (los mismos índices que usa el Estado de Resultados).">?</span></h2>
+          <div class="pg-cmp-modo" id="pg-cmp-modo" role="group" aria-label="Moneda">
+            <button type="button" data-modo="nominal">$ nominales</button>
+            <button type="button" data-modo="constantes" aria-pressed="true">$ constantes</button>
+            <button type="button" data-modo="usd">US$</button>
+          </div>
+        </div>
+        <div class="pg-cmp-kpis" id="pg-cmp-kpis"><div class="pg-cmp-cargando">Cargando…</div></div>
+        <div class="pg-cmp-ctrl">
+          <label>Ver por <select class="pg-month-select" id="pg-cmp-grupo">
+            <option value="empresa">Empresa</option>
+            <option value="equipo" selected>Equipo</option>
+            <option value="vendedor">Vendedor</option>
+            <option value="cliente">Cliente</option>
+            <option value="categoria">Categoría</option>
+          </select></label>
+          <label>Ordenar <select class="pg-month-select" id="pg-cmp-orden">
+            <option value="venta">Mayor venta</option>
+            <option value="caida_anual">Más cayó vs año anterior</option>
+            <option value="suba_anual">Más creció vs año anterior</option>
+            <option value="caida_mensual">Más cayó vs mes anterior</option>
+          </select></label>
+        </div>
+        <div id="pg-cmp-tabla"></div>
+        <div class="pg-cmp-nota" id="pg-cmp-nota"></div>
+      </div>
+
       <div class="pg-row2">
         <div class="pg-gap-card pg-cli-card">
           <div class="pg-gap-head">
@@ -1591,6 +1647,7 @@ const PanelGeneral = (function() {
     renderGapChart();
     renderClientes();
     renderObjetivos();
+    renderComparativa();
   }
 
   function renderGapChart() {
@@ -1989,6 +2046,153 @@ const PanelGeneral = (function() {
       })
       .catch(() => { btn.textContent = '⚠️ Error al guardar'; });
   }
+
+
+  // ── Venta comparada: mes vs mes anterior vs mismo mes del año anterior ──
+  // Nominal, $ constantes (IPC INDEC) y US$ (dólar oficial vendedor promedio del mes).
+  // Misma cuenta que la herramienta ventas_comparadas del agente (Spotty).
+  let IX = null;                 // { ipc: {AAAA-MM: %}, tc: {AAAA-MM: $}, fuente }
+  let cmpModo = 'constantes', cmpTodos = false;
+  async function cargarIndices() {
+    const ipc = {}, tc = {}, fuentes = [];
+    try {   // tabla manual del portal (si el usuario tiene permiso de lectura)
+      const { data, error } = await window.SB.from('direccion_indices').select('mes,inflacion_pct,tc_oficial');
+      if (!error && data && data.length) {
+        data.forEach(r => { if (r.inflacion_pct != null) ipc[r.mes] = +r.inflacion_pct; if (r.tc_oficial != null) tc[r.mes] = +r.tc_oficial; });
+        fuentes.push('tabla direccion_indices');
+      }
+    } catch (e) {}
+    try {
+      const d = await (await fetch('https://api.argentinadatos.com/v1/finanzas/indices/inflacion')).json();
+      let n = 0; d.forEach(x => { const m = String(x.fecha).slice(0, 7); if (ipc[m] == null && typeof x.valor === 'number') { ipc[m] = x.valor; n++; } });
+      if (n) fuentes.push('IPC INDEC');
+    } catch (e) {}
+    try {
+      const d = await (await fetch('https://api.argentinadatos.com/v1/cotizaciones/dolares/oficial')).json();
+      const sum = {};
+      d.forEach(x => { const m = String(x.fecha).slice(0, 7); if (typeof x.venta === 'number') { sum[m] = sum[m] || [0, 0]; sum[m][0] += x.venta; sum[m][1]++; } });
+      let n = 0; Object.entries(sum).forEach(([m, [s, c]]) => { if (tc[m] == null) { tc[m] = Math.round(s / c * 100) / 100; n++; } });
+      if (n) fuentes.push('dólar oficial vendedor (promedio del mes)');
+    } catch (e) {}
+    IX = { ipc, tc, fuente: fuentes.join(' + ') || 'sin datos de inflación ni dólar' };
+  }
+  const mesMenos = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 1 - n, 1)); return d.toISOString().slice(0, 7); };
+  const ultDia = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); };
+  // Inflación acumulada para llevar pesos de "desde" a pesos de "hasta". Los meses sin IPC publicado al final se estiman con el último dato.
+  function factorInf(desde, hasta) {
+    if (desde >= hasta) return { f: 1, est: [] };
+    const ult = Object.keys(IX.ipc).sort().pop();
+    let f = 1, m = desde; const est = [];
+    while (m < hasta) {
+      m = mesMenos(m, -1); let p = IX.ipc[m];
+      if (p == null) { if (ult && m > ult) { p = IX.ipc[ult]; est.push(m); } else return { f: null, est }; }
+      f *= 1 + p / 100;
+    }
+    return { f, est };
+  }
+  function tcMes(m) {
+    if (IX.tc[m]) return { tc: IX.tc[m], est: false };
+    const ult = Object.keys(IX.tc).sort().pop();
+    return ult && m > ult ? { tc: IX.tc[ult], est: true } : { tc: null, est: false };
+  }
+  const escH = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function fV(n) {
+    if (n == null) return '—';
+    if (cmpModo !== 'usd') return fM(n);
+    const s = n < 0 ? '-' : ''; n = Math.abs(n);
+    return s + 'US$ ' + (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(0) + 'K' : n.toFixed(0));
+  }
+  const varP = (a, b) => (a == null || b == null || !b) ? null : (a - b) / Math.abs(b) * 100;
+  function fVar(p, previo, actual) {
+    if (p == null) return `<span class="pg-cmp-na">${actual && !previo ? 'nuevo' : '—'}</span>`;
+    const c = p >= 0 ? 'pg-cmp-up' : 'pg-cmp-down';
+    return `<span class="${c}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toFixed(1).replace('.', ',')}%</span>`;
+  }
+
+  function calcularComparativa() {
+    const empresa = document.getElementById('pg-empresa-select').value;
+    const ahora = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);   // hora Argentina
+    const mes = mesObjetivoActual() || ahora.slice(0, 7);
+    const pM = mes, pA = mesMenos(mes, 1), pY = mesMenos(mes, 12);
+    const base = VENTAS.filter(r => !empresa || r.empresa === empresa);
+    const dia = (r) => +String(r.fecha || '').slice(8, 10) || 0;
+    const enCurso = mes === ahora.slice(0, 7);
+    let corte = null;
+    if (enCurso) { corte = 0; base.forEach(r => { if (r.mes === mes) corte = Math.max(corte, dia(r)); }); if (!corte) corte = +ahora.slice(8, 10); }
+    const per = [pM, pA, pY];
+    const tc = {}, inf = {};
+    per.forEach(p => { tc[p] = tcMes(p); inf[p] = factorInf(p, mes); });
+    const grupo = document.getElementById('pg-cmp-grupo').value;
+    const g = {}; const nuevo = (k) => ({ nombre: k, [pM]: 0, [pA]: 0, [pY]: 0 });
+    const tot = nuevo('Total');
+    base.forEach(r => {
+      if (corte != null && dia(r) > corte) return;
+      const p = r.mes === pM ? pM : r.mes === pA ? pA : r.mes === pY ? pY : null; if (!p) return;
+      const k = String(r[grupo] ?? '') || 'Sin ' + grupo;
+      const x = (g[k] = g[k] || nuevo(k)); const v = +r.subtotal || 0;
+      x[p] += v; tot[p] += v;
+    });
+    // Valor de un período en la moneda elegida
+    const valor = (o, p) => {
+      const n = o[p];
+      if (cmpModo === 'nominal') return n;
+      if (cmpModo === 'constantes') return inf[p].f ? n * inf[p].f : null;
+      return tc[p].tc ? n / tc[p].tc : null;
+    };
+    const armar = (o) => {
+      const a = valor(o, pM), b = valor(o, pA), c = valor(o, pY);
+      const todas = (p1) => ({ nominal: varP(o[pM], o[p1]), constantes: inf[p1].f ? varP(o[pM], o[p1] * inf[p1].f) : null, usd: tc[pM].tc && tc[p1].tc ? varP(o[pM] / tc[pM].tc, o[p1] / tc[p1].tc) : null });
+      return { nombre: o.nombre, act: a, ant: b, yoy: c, vAnt: varP(a, b), vYoy: varP(a, c), todasAnt: todas(pA), todasYoy: todas(pY) };
+    };
+    return { mes, pA, pY, enCurso, corte, tc, inf, filas: Object.values(g).map(armar), total: armar(tot) };
+  }
+
+  function renderComparativa() {
+    if (!document.getElementById('pg-cmp-card')) return;
+    if (!IX) { document.getElementById('pg-cmp-kpis').innerHTML = '<div class="pg-cmp-cargando">Cargando inflación y dólar…</div>'; return; }
+    if (!VENTAS.length) return;
+    const R = calcularComparativa();
+    const dias = (m) => R.corte == null ? 'mes completo' : `1 al ${Math.min(R.corte, ultDia(m))}`;
+    document.getElementById('pg-cmp-titulo').textContent = labelMes(R.mes) + (R.enCurso ? ` (1 al ${R.corte})` : '');
+    const nombresModo = { nominal: '$ nom.', constantes: '$ const.', usd: 'US$' };
+    const otras = (t) => Object.keys(nombresModo).filter(k => k !== cmpModo)
+      .map(k => `<span>${nombresModo[k]} <b class="${t[k] == null ? 'pg-cmp-na' : t[k] >= 0 ? 'pg-cmp-up' : 'pg-cmp-down'}">${t[k] == null ? '—' : (t[k] >= 0 ? '+' : '') + t[k].toFixed(1).replace('.', ',') + '%'}</b></span>`).join('');
+    const T = R.total;
+    document.getElementById('pg-cmp-kpis').innerHTML = `
+      <div class="pg-cmp-k"><div class="lbl">${labelMes(R.mes)}${R.enCurso ? ' · ' + dias(R.mes) : ''}</div><div class="v">${fV(T.act)}</div><div class="s">${cmpModo === 'usd' ? 'en dólares oficiales' : cmpModo === 'constantes' ? 'pesos de ' + labelMes(R.mes) : 'pesos nominales'}</div></div>
+      <div class="pg-cmp-k"><div class="lbl">vs ${labelMes(R.pA)} · ${dias(R.pA)}</div><div class="v">${fVar(T.vAnt, T.ant, T.act)}</div><div class="s">${labelMes(R.pA)}: ${fV(T.ant)}</div><div class="otras">${otras(T.todasAnt)}</div></div>
+      <div class="pg-cmp-k"><div class="lbl">vs ${labelMes(R.pY)} · ${dias(R.pY)}</div><div class="v">${fVar(T.vYoy, T.yoy, T.act)}</div><div class="s">${labelMes(R.pY)}: ${fV(T.yoy)}</div><div class="otras">${otras(T.todasYoy)}</div></div>`;
+    // Tabla
+    const orden = document.getElementById('pg-cmp-orden').value;
+    const dif = (x, k) => (x.act ?? 0) - (x[k] ?? 0);
+    const ord = { venta: (a, b) => (b.act ?? 0) - (a.act ?? 0), caida_anual: (a, b) => dif(a, 'yoy') - dif(b, 'yoy'), suba_anual: (a, b) => dif(b, 'yoy') - dif(a, 'yoy'), caida_mensual: (a, b) => dif(a, 'ant') - dif(b, 'ant') };
+    const filas = R.filas.filter(x => x.act || x.ant || x.yoy).sort(ord[orden] || ord.venta);
+    const LIM = 15, ver = cmpTodos ? filas : filas.slice(0, LIM);
+    const fila = (x, cls = '') => `<tr class="${cls}"><td>${escH(x.nombre)}</td><td>${fV(x.act)}</td><td>${fV(x.ant)}</td><td class="var">${fVar(x.vAnt, x.ant, x.act)}</td><td>${fV(x.yoy)}</td><td class="var">${fVar(x.vYoy, x.yoy, x.act)}</td></tr>`;
+    document.getElementById('pg-cmp-tabla').innerHTML = `<table class="pg-cmp-t"><thead><tr><th>${escH(document.getElementById('pg-cmp-grupo').selectedOptions[0].text)}</th><th>${labelMes(R.mes)}</th><th>${labelMes(R.pA)}</th><th>Var.</th><th>${labelMes(R.pY)}</th><th>Var.</th></tr></thead>
+      <tbody>${ver.map(x => fila(x)).join('')}${fila(T, 'tot')}</tbody></table>`
+      + (filas.length > LIM ? `<button type="button" class="pg-cmp-mas" id="pg-cmp-mas">${cmpTodos ? 'Ver menos' : `Ver todos (${filas.length})`}</button>` : '');
+    // Nota con los índices usados
+    const estim = [...new Set([...R.inf[R.pA].est, ...R.inf[R.pY].est])].sort();
+    const pctInf = (o) => o.f ? ((o.f - 1) * 100).toFixed(1).replace('.', ',') + '%' : 's/d';
+    const fTc = (p) => R.tc[p].tc ? '$' + Math.round(R.tc[p].tc).toLocaleString('es-AR') + (R.tc[p].est ? '*' : '') : 's/d';
+    document.getElementById('pg-cmp-nota').innerHTML =
+      `Inflación ${labelMes(R.pA)} → ${labelMes(R.mes)}: <b>${pctInf(R.inf[R.pA])}</b> · últimos 12 meses: <b>${pctInf(R.inf[R.pY])}</b>. `
+      + `Dólar: ${labelMes(R.mes)} ${fTc(R.mes)} · ${labelMes(R.pA)} ${fTc(R.pA)} · ${labelMes(R.pY)} ${fTc(R.pY)}. `
+      + (estim.length ? `<br>⚠️ El IPC de ${estim.map(labelMes).join(', ')} todavía no lo publicó INDEC: se usa el último dato, el ajuste es provisorio. ` : '')
+      + ([R.mes, R.pA, R.pY].some(p => R.tc[p].est) ? '* dólar del último mes con dato. ' : '')
+      + `Fuente: ${escH(IX.fuente)}.`;
+  }
+  document.getElementById('pg-cmp-modo').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-modo]'); if (!b) return;
+    cmpModo = b.dataset.modo;
+    document.querySelectorAll('#pg-cmp-modo button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderComparativa();
+  });
+  document.getElementById('pg-cmp-grupo').addEventListener('change', () => { cmpTodos = false; renderComparativa(); });
+  document.getElementById('pg-cmp-orden').addEventListener('change', renderComparativa);
+  document.getElementById('pg-cmp-tabla').addEventListener('click', (e) => { if (e.target.id === 'pg-cmp-mas') { cmpTodos = !cmpTodos; renderComparativa(); } });
+  cargarIndices().then(renderComparativa);
 
   load();
   cargarFeriados().then(() => { if (VENTAS.length) renderObjetivos(); });
