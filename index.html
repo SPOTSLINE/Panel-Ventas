@@ -3330,7 +3330,7 @@ window.F = {
 (function(){
 let PENDIENTES = [], PENDIENTES_ALL = [], META = {};
 let sortEquipo = { col: 'monto', dir: 'desc' };
-let nivel1 = 'vendedor';            // 'vendedor' (el de la orden) o 'equipo'
+let nivel1 = 'vendedor';            // 'vendedor' (el de la orden), 'equipo' o 'cliente' (lista plana de clientes, sin vendedor/equipo)
 let drillQ = '';                    // texto de busqueda del drill-down
 let empresaActual = '';
 let filtroTramo = null;             // índice del tramo de antigüedad elegido (filtra todo el pendiente)
@@ -3551,12 +3551,15 @@ function render() {
 
   // Drill-down: Vendedor (o Equipo) → Cliente → Artículo
   html += `<div class="p-drill-bar">
-    <div class="section-title">Por ${nivel1==='vendedor'?'vendedor':'equipo'} → cliente → artículo<span class="ayuda" title="Hacé clic en un ${nivel1==='vendedor'?'vendedor':'equipo'} para ver sus clientes, y en un cliente para ver sus artículos pendientes. El vendedor es el de la orden de venta. Los botones Excel y PDF exportan solo esa fila (todos sus clientes, o ese cliente).">?</span></div>
+    ${nivel1==='cliente'
+      ? `<div class="section-title">Todos los clientes → artículo<span class="ayuda" title="Lista directa de todos los clientes con pendiente, sin agrupar por vendedor ni equipo. Arranca ordenada de la orden más vieja a la más nueva; tocá el título de cualquier columna para cambiar el orden. Hacé clic en un cliente para ver sus artículos pendientes.">?</span></div>`
+      : `<div class="section-title">Por ${nivel1==='vendedor'?'vendedor':'equipo'} → cliente → artículo<span class="ayuda" title="Hacé clic en un ${nivel1==='vendedor'?'vendedor':'equipo'} para ver sus clientes, y en un cliente para ver sus artículos pendientes. El vendedor es el de la orden de venta. Los botones Excel y PDF exportan solo esa fila (todos sus clientes, o ese cliente).">?</span></div>`}
     <div class="p-seg" id="p-seg-n1">
       <button data-n1="vendedor" class="${nivel1==='vendedor'?'on':''}">Vendedor</button>
       <button data-n1="equipo" class="${nivel1==='equipo'?'on':''}">Equipo</button>
+      <button data-n1="cliente" class="${nivel1==='cliente'?'on':''}" title="Ver todos los clientes directo, sin vendedor ni equipo, de más viejo a más nuevo">👥 Solo clientes</button>
     </div>
-    <input class="p-drill-search" id="p-drill-search" placeholder="🔎 Buscar ${nivel1==='vendedor'?'vendedor':'equipo'} o cliente..." value="${escAttr(drillQ)}">
+    <input class="p-drill-search" id="p-drill-search" placeholder="🔎 Buscar ${nivel1==='cliente'?'cliente':(nivel1==='vendedor'?'vendedor':'equipo')+' o cliente'}..." value="${escAttr(drillQ)}">
     <button class="p-exp-all" id="p-exp-all">⬇ Excel completo</button>
   </div>
   <div id="p-drill"></div>`;
@@ -3626,14 +3629,15 @@ function render() {
 function esc(s) { return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function escAttr(s) { return esc(s).replace(/"/g,'&quot;'); }
 function fP(n) { return '$ ' + new Intl.NumberFormat('es-AR', {maximumFractionDigits:0}).format(Math.round(n||0)); }
-function grupo1(p) { return nivel1 === 'vendedor' ? (p.vendedor || 'Sin vendedor') : (p.equipo || 'Sin equipo'); }
+function grupo1(p) { return nivel1 === 'cliente' ? cli(p) : nivel1 === 'vendedor' ? (p.vendedor || 'Sin vendedor') : (p.equipo || 'Sin equipo'); }
+function vendedoresDe(filas) { return [...new Set(filas.map(p => p.vendedor || 'Sin vendedor'))].sort().join(', '); }
 function cli(p) { return p.cliente || 'Sin cliente'; }
 
 function agrupar(filas, keyFn) {
   const g = {};
   filas.forEach(p => {
     const k = keyFn(p);
-    if (!g[k]) g[k] = { nombre:k, monto:0, disp:0, fab:0, ordenes:new Set(), clientes:new Set(), diasMax:0, filas:[] };
+    if (!g[k]) g[k] = { nombre:k, monto:0, disp:0, fab:0, ordenes:new Set(), clientes:new Set(), diasMax:0, fechaMin:'', filas:[] };
     const d = g[k];
     d.monto += p.monto_pendiente||0;
     d.disp += p.monto_disponible||0;
@@ -3641,6 +3645,7 @@ function agrupar(filas, keyFn) {
     d.ordenes.add(p.orden);
     d.clientes.add(cli(p));
     d.diasMax = Math.max(d.diasMax, p.dias_pendiente||0);
+    const f = (p.fecha||'').slice(0,10); if (f && (!d.fechaMin || f < d.fechaMin)) d.fechaMin = f;
     d.filas.push(p);
   });
   return Object.values(g).map(d => ({ ...d, ordenesN:d.ordenes.size, clientesN:d.clientes.size }));
@@ -3660,6 +3665,7 @@ function renderDrill() {
   const filas = filasDrillFiltradas();
   const buscando = drillQ.trim() !== '';
   if (!filas.length) { cont.innerHTML = '<div class="empty-msg">Ningún vendedor ni cliente coincide con la búsqueda.</div>'; return; }
+  if (nivel1 === 'cliente') { renderDrillClientes(cont, filas, buscando); return; }
 
   const cols = [
     { key:'nombre', label: nivel1==='vendedor' ? 'Vendedor / Cliente' : 'Equipo / Cliente' },
@@ -3724,6 +3730,59 @@ function renderDrill() {
   });
 }
 
+// Vista "Solo clientes": lista plana de clientes (sin vendedor/equipo) → artículos. Por defecto, más viejo primero.
+function htmlLineas(filasCli, colspan) {
+  const lineas = filasCli.slice().sort((a,b) => (b.dias_pendiente||0) - (a.dias_pendiente||0));
+  let h = `<tr class="p-row-3"><td colspan="${colspan}"><table><thead><tr>
+    <th>Artículo</th><th>Orden</th><th>Vendedor</th><th class="num">Fecha</th><th class="num">Días</th><th class="num">Cant. pendiente</th>
+    <th class="num">✅ Disponible</th><th class="num">🏭 A fabricar</th><th class="num">Monto pendiente</th></tr></thead><tbody>`;
+  lineas.forEach(p => {
+    h += `<tr><td class="bold">${esc(p.producto||'Sin producto')}</td><td>${esc(p.orden||'')}</td><td>${esc(p.vendedor||'')}</td>
+      <td class="num">${esc((p.fecha||'').slice(0,10))}</td><td class="${claseDias(p.dias_pendiente||0)}">${fN(p.dias_pendiente||0)}</td>
+      <td class="num">${fN(p.cantidad_pendiente||0)}</td>
+      <td class="num" style="color:#34c759">${fM(p.monto_disponible||0)}</td>
+      <td class="num" style="color:#ff453a">${fM(p.monto_a_fabricar||0)}</td>
+      <td class="num bold">${fM(p.monto_pendiente||0)}</td></tr>`;
+  });
+  return h + '</tbody></table></td></tr>';
+}
+function renderDrillClientes(cont, filas, buscando) {
+  const cols = [
+    { key:'nombre', label:'Cliente' },
+    { key:'fechaMin', label:'Orden más vieja' },
+    { key:'diasMax', label:'Días', num:true },
+    { key:'ordenesN', label:'Órdenes', num:true },
+    { key:'disp', label:'✅ Disponible', num:true },
+    { key:'fab', label:'🏭 A comprar/fabricar', num:true },
+    { key:'monto', label:'Monto pendiente', num:true },
+  ];
+  const grupos = ordenarFilas(agrupar(filas, cli), sortEquipo);
+  let html = '<table><thead><tr>' + cols.map(c => thSort(c, sortEquipo, 'drill')).join('') + '<th class="p-exp">Exportar</th></tr></thead><tbody>';
+  grupos.forEach(c => {
+    const ab = abiertos1.has(c.nombre);
+    html += `<tr class="p-row-1${ab?' open':''}" data-k1="${escAttr(c.nombre)}">
+      <td class="bold"><span class="p-caret">▶</span> ${esc(c.nombre)}</td>
+      <td>${esc(c.fechaMin || '—')}</td>
+      <td class="${claseDias(c.diasMax)}">${fN(c.diasMax)}</td>
+      <td class="num">${fN(c.ordenesN)}</td>
+      <td class="num" style="color:#34c759">${fM(c.disp)}</td><td class="num" style="color:#ff453a">${fM(c.fab)}</td>
+      <td class="num bold">${fM(c.monto)}</td>
+      <td class="p-exp"><button data-exp="xlsx">Excel</button><button data-exp="pdf">PDF</button></td></tr>`;
+    if (ab) html += htmlLineas(c.filas, cols.length + 1);
+  });
+  html += '</tbody></table>';
+  html += `<div style="font-size:11.5px;color:var(--muted-dark);padding:8px 4px">${fN(grupos.length)} clientes${buscando?' que coinciden con la búsqueda':''}. Tocá el título de una columna para cambiar el orden (de más viejo a más nuevo está en “Días” ▼).</div>`;
+  cont.innerHTML = html;
+  cont.querySelectorAll('th.p-sortable').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      sortEquipo.dir = (sortEquipo.col === col && sortEquipo.dir === 'desc') ? 'asc' : 'desc';
+      sortEquipo.col = col;
+      renderDrill();
+    });
+  });
+}
+
 function adjuntarDrillHandlers() {
   const cont = document.getElementById('p-drill');
   cont.addEventListener('click', (e) => {
@@ -3744,6 +3803,7 @@ function adjuntarDrillHandlers() {
   document.querySelectorAll('#p-seg-n1 button').forEach(b => b.addEventListener('click', () => {
     if (nivel1 === b.dataset.n1) return;
     nivel1 = b.dataset.n1; abiertos1.clear(); abiertos2.clear();
+    sortEquipo = nivel1 === 'cliente' ? { col: 'diasMax', dir: 'desc' } : { col: 'monto', dir: 'desc' };
     render();
   }));
   document.getElementById('p-exp-all').addEventListener('click', () => exportar('xlsx'));
@@ -3752,6 +3812,7 @@ function adjuntarDrillHandlers() {
 function datosExport(k1, k2) {
   const filas = PENDIENTES.filter(p => (k1 === undefined || grupo1(p) === k1) && (k2 === undefined || cli(p) === k2));
   let titulo = 'Pendiente de facturación';
+  if (nivel1 === 'cliente' && k1 === undefined) titulo += ' — todos los clientes (más viejo primero)';
   if (k2 !== undefined) titulo += ' — ' + k2 + ' (' + k1 + ')';
   else if (k1 !== undefined) titulo += ' — ' + k1;
   if (empresaActual) titulo += ' — ' + empresaActual;
@@ -3767,13 +3828,22 @@ function exportar(formato, k1, k2) {
 }
 
 function ordenarParaExport(filas) {
+  if (nivel1 === 'cliente') {   // cliente con la orden más vieja primero; dentro de cada cliente, renglón más viejo primero
+    const maxDias = {}; filas.forEach(p => { const c = cli(p); maxDias[c] = Math.max(maxDias[c] || 0, p.dias_pendiente || 0); });
+    return filas.slice().sort((a,b) => (maxDias[cli(b)] - maxDias[cli(a)]) || cli(a).localeCompare(cli(b)) || (b.dias_pendiente||0) - (a.dias_pendiente||0));
+  }
   return filas.slice().sort((a,b) =>
     grupo1(a).localeCompare(grupo1(b)) || cli(a).localeCompare(cli(b)) || (b.dias_pendiente||0) - (a.dias_pendiente||0));
 }
 
 function exportarExcel(d) {
-  const resumen = ordenarFilas(agrupar(d.filas, p => grupo1(p) + SEP + cli(p)), { col:'monto', dir:'desc' }).map(g => {
+  const soloCli = nivel1 === 'cliente';
+  const resumen = ordenarFilas(agrupar(d.filas, p => grupo1(p) + SEP + cli(p)), soloCli ? { col:'diasMax', dir:'desc' } : { col:'monto', dir:'desc' }).map(g => {
     const [n1, c] = g.nombre.split(SEP);
+    if (soloCli) return {
+      'Cliente': c, 'Orden más vieja': g.fechaMin, 'Más antigua (días)': g.diasMax, 'Órdenes': g.ordenesN, 'Vendedor/es': vendedoresDe(g.filas),
+      'Disponible ($)': Math.round(g.disp), 'A comprar/fabricar ($)': Math.round(g.fab), 'Monto pendiente ($)': Math.round(g.monto),
+    };
     return {
       [nivel1==='vendedor'?'Vendedor':'Equipo']: n1, 'Cliente': c, 'Órdenes': g.ordenesN, 'Más antigua (días)': g.diasMax,
       'Disponible ($)': Math.round(g.disp), 'A comprar/fabricar ($)': Math.round(g.fab), 'Monto pendiente ($)': Math.round(g.monto),
@@ -3798,7 +3868,7 @@ function exportarExcel(d) {
   }
   const wb = XLSX.utils.book_new();
   const ws1 = XLSX.utils.json_to_sheet(resumen);
-  ws1['!cols'] = [{wch:24},{wch:40},{wch:9},{wch:12},{wch:15},{wch:18},{wch:18}];
+  ws1['!cols'] = soloCli ? [{wch:40},{wch:13},{wch:12},{wch:9},{wch:28},{wch:15},{wch:18},{wch:18}] : [{wch:24},{wch:40},{wch:9},{wch:12},{wch:15},{wch:18},{wch:18}];
   const ws2 = XLSX.utils.json_to_sheet(detalle);
   ws2['!cols'] = [{wch:22},{wch:18},{wch:36},{wch:12},{wch:11},{wch:6},{wch:48},{wch:10},{wch:10},{wch:12},{wch:14},{wch:16},{wch:16}];
   XLSX.utils.book_append_sheet(wb, ws1, 'Resumen por cliente');
@@ -3811,7 +3881,7 @@ function exportarPDF(d) {
   if (!w) { alert('El navegador bloqueó la ventana del PDF. Permití las ventanas emergentes para este sitio y volvé a intentar.'); return; }
   const tot = d.filas.reduce((s,p)=>({ m:s.m+(p.monto_pendiente||0), d:s.d+(p.monto_disponible||0), f:s.f+(p.monto_a_fabricar||0) }), {m:0,d:0,f:0});
   const actualizado = META.actualizado ? new Date(META.actualizado).toLocaleString('es-AR') : '';
-  const porCliente = ordenarFilas(agrupar(d.filas, p => grupo1(p) + SEP + cli(p)), { col:'monto', dir:'desc' });
+  const porCliente = ordenarFilas(agrupar(d.filas, p => grupo1(p) + SEP + cli(p)), nivel1 === 'cliente' ? { col:'diasMax', dir:'desc' } : { col:'monto', dir:'desc' });
 
   let body = `<h1>${esc(d.titulo)}</h1>
     <div class="sub">Datos de Odoo actualizados: ${esc(actualizado)} · Antigüedad contada desde la fecha de la orden</div>
@@ -3822,7 +3892,8 @@ function exportarPDF(d) {
   porCliente.forEach(g => {
     const [n1, c] = g.nombre.split(SEP);
     const lineas = g.filas.slice().sort((a,b) => (b.dias_pendiente||0) - (a.dias_pendiente||0));
-    body += `<h2>${esc(c)} <small>${esc(n1)} · ${fN(g.ordenesN)} órdenes · ${fP(g.monto)}</small></h2>
+    const etiqueta = nivel1 === 'cliente' ? 'desde ' + (g.fechaMin || '—') + ' (' + fN(g.diasMax) + ' días)' : n1;
+    body += `<h2>${esc(c)} <small>${esc(etiqueta)} · ${fN(g.ordenesN)} órdenes · ${fP(g.monto)}</small></h2>
       <table><thead><tr><th>Artículo</th><th>Orden</th><th>Fecha</th><th class="n">Días</th><th class="n">Cant.</th>
       <th class="n">Disponible</th><th class="n">A fabricar</th><th class="n">Pendiente</th></tr></thead><tbody>` +
       lineas.map(p => `<tr><td>${esc(p.producto||'')}</td><td>${esc(p.orden||'')}</td><td>${esc((p.fecha||'').slice(0,10))}</td>
