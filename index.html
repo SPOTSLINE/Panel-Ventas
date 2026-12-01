@@ -1081,6 +1081,7 @@ button.pg-cal-d.hab:hover { background: rgba(246,233,33,.25); }
     <a class="nav-item nav-volver" id="nav-volver" href="/Paneldepaneles/" title="Volver al Panel de Paneles"><span class="ic">‹</span> Panel de Paneles</a>
     <div class="sidebar-divider"></div>
     <div class="nav-item active" data-section="panel"><span class="ic">🏠</span> Panel General</div>
+    <div class="nav-item" data-section="miplan"><span class="ic">🎯</span> Mi plan del mes</div>
     <div class="nav-item" data-section="venta"><span class="ic">📈</span> Venta</div>
     <div class="nav-item" data-section="facturacion"><span class="ic">🧾</span> Facturación</div>
     <div class="nav-item" data-section="pendiente"><span class="ic">⏳</span> Pendiente</div>
@@ -1091,7 +1092,6 @@ button.pg-cal-d.hab:hover { background: rgba(246,233,33,.25); }
     <div class="nav-item" data-section="clientes"><span class="ic">👥</span> Clientes</div>
     <div class="nav-item" data-section="acuerdos"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span> Acuerdos</div>
     <div class="nav-item" data-section="ofertas"><span class="ic">🏷️</span> Ofertas</div>
-    <div class="nav-item" data-section="miplan"><span class="ic">🎯</span> Mi plan del mes</div>
     <div class="nav-item" data-section="comisiones"><span class="ic">💵</span> Comisiones</div>
     <div class="nav-item" id="nav-config"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Configuración</div>
     <div class="nav-item salir" id="nav-salir"><span class="ic">🚪</span> Cerrar sesión</div>
@@ -5961,6 +5961,11 @@ window.PREMIO = (function () {
 
 
 <style>
+#section-miplan .mp-top,#section-miplan .mp-kpis,#section-miplan .mp-grid{color:#f2f2f4}
+#section-miplan .mp-tabla td,#section-miplan .mp-tabla b,#section-miplan .mp-row .nm,#section-miplan .mp-row .vv{color:#f2f2f4}
+#section-miplan .mp-tabla .sm,#section-miplan .mp-row .vv small{color:rgba(255,255,255,.55)}
+#section-miplan .mp-tabla td.mp-warn{color:#f5a623}#section-miplan .mp-tabla td.mp-bad{color:#ff453a}
+#section-miplan .mp-acc a{color:#f2f2f4}#section-miplan .mp-acc a.wa{color:#7ee2a5}
 #section-miplan .mp-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 #section-miplan .mp-top select{background:var(--card-dark);color:#fff;border:1px solid var(--border-dark);border-radius:8px;padding:7px 10px;font:inherit}
 #section-miplan .mp-top .mp-fecha{color:var(--muted-dark);font-size:12.5px;margin-left:auto}
@@ -6285,12 +6290,12 @@ window.MP = (function () {
 <script>
 const Configuracion = (function () {
   const SECCIONES = [
-    ['panel', 'Panel General'], ['venta', 'Venta'], ['facturacion', 'Facturación'], ['pendiente', 'Pendiente'],
+    ['panel', 'Panel General'], ['miplan', 'Mi plan del mes'], ['venta', 'Venta'], ['facturacion', 'Facturación'], ['pendiente', 'Pendiente'],
     ['stock', 'Stock'], ['cotizador', 'Cotizador'], ['unidades', 'Unidades'], ['margen', 'Costo y Margen'], ['clientes', 'Clientes'], ['acuerdos', 'Acuerdos'],
-    ['ofertas', 'Ofertas'], ['miplan', 'Mi plan del mes'],
+    ['ofertas', 'Ofertas'],
   ];
   // Lo que ve un vendedor (siempre solo lo de su equipo y sin costos)
-  const SECCIONES_VENDEDOR = ['panel', 'venta', 'facturacion', 'pendiente', 'stock', 'cotizador', 'clientes', 'acuerdos', 'ofertas', 'miplan'];
+  const SECCIONES_VENDEDOR = ['panel', 'miplan', 'venta', 'facturacion', 'pendiente', 'stock', 'cotizador', 'clientes', 'acuerdos', 'ofertas'];
   const NOMBRE_ROL = { admin: 'Administrador', lectura: 'Solo lectura', vendedor: 'Vendedor' };
   let EQUIPOS = null;
   async function cargarEquipos() {
