@@ -1091,6 +1091,7 @@ button.pg-cal-d.hab:hover { background: rgba(246,233,33,.25); }
     <div class="nav-item" data-section="clientes"><span class="ic">👥</span> Clientes</div>
     <div class="nav-item" data-section="acuerdos"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span> Acuerdos</div>
     <div class="nav-item" data-section="ofertas"><span class="ic">🏷️</span> Ofertas</div>
+    <div class="nav-item" data-section="miplan"><span class="ic">🎯</span> Mi plan del mes</div>
     <div class="nav-item" data-section="comisiones"><span class="ic">💵</span> Comisiones</div>
     <div class="nav-item" id="nav-config"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Configuración</div>
     <div class="nav-item salir" id="nav-salir"><span class="ic">🚪</span> Cerrar sesión</div>
@@ -1499,6 +1500,15 @@ button.pg-cal-d.hab:hover { background: rgba(246,233,33,.25); }
       <div id="of-main"></div>
     </div>
 
+    <!-- ═══════════════ MI PLAN DEL MES ═══════════════ -->
+    <div id="section-miplan" class="section">
+      <div class="section-header">
+        <h1>Mi plan del mes</h1>
+        <div class="section-sub">Tus números para pensar el mes: cómo venís, dónde vendés, a quién llamar y cuánto creés que podés vender</div>
+      </div>
+      <div id="mp-main"><div class="empty-msg">Cargando…</div></div>
+    </div>
+
     <!-- ═══════════════ COMISIONES (solo administradores) ═══════════════ -->
     <div id="section-comisiones" class="section">
       <div class="section-header">
@@ -1537,6 +1547,7 @@ function goToSection(name) {
     if (name === 'margen' && window.M) M.init();
     if (name === 'clientes' && window.CL) CL.init();
     if (name === 'acuerdos' && window.AC) AC.init();
+    if (name === 'miplan' && window.MP) MP.init();
     if (name === 'comisiones' && window.CM) CM.init();
     if (name === 'comisiones' && window.PREMIO) PREMIO.init();
   }
@@ -5949,15 +5960,337 @@ window.PREMIO = (function () {
 </script>
 
 
+<style>
+#section-miplan .mp-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+#section-miplan .mp-top select{background:var(--card-dark);color:#fff;border:1px solid var(--border-dark);border-radius:8px;padding:7px 10px;font:inherit}
+#section-miplan .mp-top .mp-fecha{color:var(--muted-dark);font-size:12.5px;margin-left:auto}
+.mp-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.mp-kpi{background:var(--card-dark-2);border:1px solid var(--border-dark);border-left:4px solid var(--yellow);border-radius:12px;padding:12px 14px}
+.mp-kpi .l{font-size:11px;color:var(--muted-dark);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+.mp-kpi .v{font-size:22px;font-weight:800;margin-top:3px}
+.mp-kpi .s{font-size:12px;color:var(--muted-dark)}
+.mp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mp-card{background:var(--card-dark-2);border:1px solid var(--border-dark);border-radius:14px;padding:14px 16px;min-width:0}
+.mp-card.full{grid-column:1/-1}
+.mp-card h3{margin:0 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.7px;display:flex;align-items:center;gap:8px}
+.mp-card h3 .n{background:var(--yellow);color:#1c1c1f;border-radius:6px;padding:0 7px;font-size:12px}
+.mp-card .mp-sub{color:var(--muted-dark);font-size:12.5px;margin-bottom:10px}
+.mp-meses{display:flex;gap:14px;align-items:flex-end;height:150px;padding-top:8px}
+.mp-mes{flex:1;text-align:center;font-size:12px;color:var(--muted-dark);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.mp-mes .b{background:var(--yellow);border-radius:6px 6px 0 0;width:70%;margin:4px auto 6px;min-height:3px}
+.mp-mes .b.g{background:#6e6e73}.mp-mes .b.c{background:repeating-linear-gradient(45deg,var(--yellow),var(--yellow) 6px,#c9be1a 6px,#c9be1a 12px)}
+.mp-mes .v{color:#fff;font-weight:800;font-size:13px}
+.mp-row{display:grid;grid-template-columns:150px 1fr 120px;gap:8px;align-items:center;padding:5px 6px;border-radius:8px;cursor:pointer}
+.mp-row:hover{background:rgba(255,255,255,.04)}.mp-row.on{background:rgba(246,233,33,.1)}
+.mp-row .t{height:12px;background:rgba(255,255,255,.07);border-radius:6px;overflow:hidden}.mp-row .t i{display:block;height:100%;border-radius:6px;background:var(--yellow)}
+.mp-row .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-row .vv{text-align:right;font-weight:700;font-size:13px}.mp-row .vv small{display:block;font-weight:400;color:var(--muted-dark);font-size:11px}
+.mp-tabla{width:100%;border-collapse:collapse;font-size:13px}
+.mp-tabla th{color:var(--muted-dark);font-weight:600;font-size:11.5px;text-transform:uppercase;text-align:left;padding:6px;border-bottom:1px solid var(--border-dark)}
+.mp-tabla td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+.mp-tabla .num{text-align:right;white-space:nowrap}
+.mp-tabla .sm{display:block;color:var(--muted-dark);font-size:11.5px}
+.mp-acc a{display:inline-block;border:1px solid var(--border-dark);border-radius:7px;padding:3px 8px;margin:1px;color:#fff;text-decoration:none;font-size:12px;white-space:nowrap}
+.mp-acc a:hover{border-color:var(--yellow)}.mp-acc a.wa{border-color:#25d366;color:#7ee2a5}
+.mp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.mp-chip{background:var(--card-dark);border:1px solid var(--border-dark);color:#fff;border-radius:16px;padding:4px 10px;font-size:12px;cursor:pointer}
+.mp-chip.on{background:var(--yellow);color:#1c1c1f;border-color:var(--yellow);font-weight:700}
+.mp-mas{background:none;border:0;color:var(--yellow);cursor:pointer;font:inherit;font-size:13px;margin-top:8px;padding:0}
+.mp-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.mp-mini div{background:var(--card-dark);border-radius:10px;padding:8px 10px}.mp-mini .l{font-size:11px;color:var(--muted-dark);text-transform:uppercase}.mp-mini .v{font-size:18px;font-weight:800}
+.mp-ok{color:#34c759}.mp-warn{color:#f5a623}.mp-bad{color:#ff453a}
+.mp-num{background:linear-gradient(135deg,#34321c,var(--card-dark-2) 60%);border-color:#5b5520}
+.mp-num label{display:block;font-weight:700;margin:10px 0 6px}
+.mp-num input,.mp-num textarea{box-sizing:border-box;width:100%;background:var(--card-dark);color:#fff;border:1px solid var(--border-dark);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px}
+.mp-num input{font-size:22px;font-weight:800;max-width:320px}
+.mp-num textarea{min-height:70px;resize:vertical}
+.mp-num button{margin-top:12px;background:var(--yellow);color:#1c1c1f;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:800;cursor:pointer}
+.mp-num button:disabled{opacity:.5;cursor:default}
+.mp-num .mp-estado{margin-top:8px;font-size:13px;color:var(--muted-dark)}
+@media(max-width:900px){.mp-kpis{grid-template-columns:1fr 1fr}.mp-grid{grid-template-columns:1fr}.mp-row{grid-template-columns:110px 1fr 100px}
+ .mp-tabla .oc{display:none}}
+</style>
+<script>
+// ═══════════════════════════════════════════════════════
+// MI PLAN DEL MES (vendedores): historia, zonas, clientes para recuperar,
+// pendiente, acuerdos y "mi número" (tabla plan_compromisos, RPC guardar_compromiso)
+// ═══════════════════════════════════════════════════════
+window.MP = (function () {
+  const NOMBRES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const CORTOS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const slug = (t) => (window.slugEquipo ? window.slugEquipo(t) : norm(t).replace(/[^a-z0-9]+/g, '-'));
+  function fM(n) {
+    n = n || 0; const s = n < 0 ? '-' : ''; const a = Math.abs(n);
+    if (a >= 1e6) return s + '$' + (a / 1e6).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'M';
+    if (a >= 1e3) return s + '$' + Math.round(a / 1e3).toLocaleString('es-AR') + 'k';
+    return s + '$' + Math.round(a).toLocaleString('es-AR');
+  }
+  const miles = (n) => n ? Math.round(n).toLocaleString('es-AR') : '';
+  const parseMiles = (t) => parseFloat(String(t || '').replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+  const mesMas = (m, k) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  const nomMes = (m) => NOMBRES[+m.slice(5, 7) - 1];
+  const corto = (m) => CORTOS[+m.slice(5, 7) - 1] + (m.slice(0, 4) !== String(new Date().getFullYear()) ? ' ' + m.slice(2, 4) : '');
+
+  // Zonas de CABA y Gran Buenos Aires (por localidad, sin acentos). El resto de Buenos Aires = Interior BA.
+  const ZONAS = {
+    'GBA Norte': ['vicente lopez','olivos','florida','munro','carapachay','villa martelli','villa adelina','la lucila','san isidro','martinez','acassuso','beccar','boulogne','san fernando','victoria','virreyes','tigre','don torcuato','pacheco','el talar','benavidez','nordelta','rincon de milberg','san martin','villa ballester','jose leon suarez','san andres','villa maipu','villa lynch','billinghurst','malvinas argentinas','los polvorines','grand bourg','tortuguitas','nogues','san miguel','bella vista','muniz','jose c. paz','jose c paz','pilar','del viso','derqui','escobar','garin','maschwitz','matheu','los cardales','campana'],
+    'GBA Oeste': ['moron','castelar','haedo','palomar','ituzaingo','hurlingham','hurlingam','tesei','william morris','merlo','padua','moreno','paso del rey','general rodriguez','lujan','caseros','ciudadela','ramos mejia','san justo','tablada','madero','tapiales','isidro casanova','gonzalez catan','laferrere','luzuriaga','lomas del mirador','la matanza','villa sarmiento','marcos paz','la reja','francisco alvarez','insuperable','aldo bonzi','la loma'],
+    'GBA Sur': ['avellaneda','wilde','sarandi','dock sud','dominico','gerli','pineyro','lanus','valentin alsina','remedios de escalada','monte chingolo','lomas de zamora','temperley','banfield','turdera','llavallol','adrogue','burzaco','longchamps','glew','jose marmol','calzada','claypole','ezeiza','la union','monte grande','canning','echeverria','guillon','quilmes','bernal','ezpeleta','don bosco','berazategui','hudson','florencio varela','vatteone','la plata','ensenada','berisso','gonnet','city bell','villa elisa','san vicente','guernica','canuelas','gutierrez'],
+  };
+  function zona(prov, loc) {
+    const p = norm(prov), l = norm(loc);
+    if (p.includes('ciudad autonoma') || p === 'caba' || p.startsWith('capital') || l.startsWith('caba') || l.includes('ciudad autonoma')) return 'CABA';
+    if (p.startsWith('buenos aires') || p.startsWith('bs as') || p.startsWith('provincia de buenos')) {
+      for (const [z, ls] of Object.entries(ZONAS)) if (ls.some(x => l === x || l.includes(x))) return z;
+      return 'Interior BA';
+    }
+    if (!p || p.startsWith('sin provincia')) return 'Sin provincia en Odoo';
+    return String(prov).replace(/\s*\(AR\)\s*$/, '');
+  }
+
+  let D = null, cargando = null;
+  let equipo = null, zonaSel = null, verRec = false, verPend = false, verTop = false;
+  const planMes = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })();
+  const prev3 = [mesMas(planMes, -3), mesMas(planMes, -2), mesMas(planMes, -1)];
+  const ventana = Array.from({ length: 9 }, (_, i) => mesMas(planMes, -12 + i));   // meses 12 a 4 hacia atrás
+  const anioAnt = mesMas(planMes, -12);
+
+  async function cargar() {
+    const j = (u, d) => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : d).catch(() => d);
+    const [v, c, p, a, obj, meta] = await Promise.all([
+      j('/data/ventas.json', []), j('/data/clientes.json', []), j('/data/pendiente_facturacion.json', []),
+      j('/data/acuerdos.json', []), j('/api/objetivos', {}), j('/data/meta.json', {}),
+    ]);
+    (Array.isArray(v) ? v : []).forEach(r => { r.mes = (r.fecha || '').slice(0, 7); });
+    const cli = new Map();
+    (Array.isArray(c) ? c : []).forEach(x => cli.set(String(x.cliente_id), x));
+    D = { v: Array.isArray(v) ? v : [], cli, p: Array.isArray(p) ? p : [], a: Array.isArray(a) ? a : [], obj: obj || {}, meta: meta || {} };
+  }
+
+  const eqDe = (r) => r.equipo || 'Sin equipo';
+  function equiposDisponibles() {
+    const tot = {};
+    D.v.forEach(r => { if (prev3.includes(r.mes) || r.mes === planMes) tot[eqDe(r)] = (tot[eqDe(r)] || 0) + (r.subtotal || 0); });
+    return Object.keys(tot).filter(e => e !== 'Sin equipo').sort((x, y) => tot[y] - tot[x]);
+  }
+
+  function calcular(E) {
+    const vs = D.v.filter(r => eqDe(r) === E);
+    const porMes = {}; vs.forEach(r => { porMes[r.mes] = (porMes[r.mes] || 0) + (r.subtotal || 0); });
+    const idDe = (r) => String(r.empresa_cliente_id || r.cliente_id || r.cliente || '');
+    const nomDe = (r) => r.empresa_cliente || r.cliente || '—';
+    const zonaDeVenta = (r) => { const c = D.cli.get(idDe(r)); return zona((c && c.provincia) || r.provincia, c && c.localidad); };
+    // Clientes de los últimos 3 meses
+    const act = new Map(), zonas = {};
+    vs.filter(r => prev3.includes(r.mes)).forEach(r => {
+      const id = idDe(r); const o = act.get(id) || { id, nombre: nomDe(r), venta: 0, ultima: '', zona: zonaDeVenta(r) };
+      o.venta += r.subtotal || 0; if ((r.fecha || '') > o.ultima) o.ultima = r.fecha || ''; act.set(id, o);
+      const z = zonas[o.zona] || (zonas[o.zona] = { venta: 0, cli: new Set() }); z.venta += r.subtotal || 0; z.cli.add(id);
+    });
+    const esteMes = new Set(vs.filter(r => r.mes === planMes).map(idDe));
+    // Dejaron de comprar: compraron entre 12 y 4 meses atrás y no en los últimos 3 (ni en este mes)
+    const perd = new Map();
+    vs.filter(r => ventana.includes(r.mes)).forEach(r => {
+      const id = idDe(r); if (act.has(id) || esteMes.has(id)) return;
+      const o = perd.get(id) || { id, nombre: nomDe(r), venta: 0, ultima: '', zona: zonaDeVenta(r) };
+      o.venta += r.subtotal || 0; if ((r.fecha || '') > o.ultima) o.ultima = r.fecha || ''; perd.set(id, o);
+    });
+    // Pendiente
+    const ps = D.p.filter(r => eqDe(r) === E);
+    const pc = new Map(); let pend = 0, disp = 0, fab = 0; const ords = new Set();
+    ps.forEach(r => {
+      pend += r.monto_pendiente || 0; disp += r.monto_disponible || 0; fab += r.monto_a_fabricar || 0; ords.add(r.orden);
+      const id = String(r.empresa_cliente_id || r.cliente_id || r.cliente);
+      const o = pc.get(id) || { id, nombre: r.empresa_cliente || r.cliente, pend: 0, disp: 0, fab: 0, dias: 0, ords: new Set() };
+      o.pend += r.monto_pendiente || 0; o.disp += r.monto_disponible || 0; o.fab += r.monto_a_fabricar || 0;
+      o.dias = Math.max(o.dias, r.dias_pendiente || 0); o.ords.add(r.orden); pc.set(id, o);
+    });
+    // Acuerdos
+    const as = D.a.filter(r => eqDe(r) === E);
+    const cumpl = [0, 0, 0, 0]; let cumpleAhora = 0; const cerca = [];
+    as.forEach(r => {
+      const k = Math.min(3, Math.max(0, +r.cumplidos || 0)); cumpl[k]++;
+      const t = (r.trimestres || []).find(x => x.en_curso);
+      if (t) { if ((t.pct || 0) >= 100) cumpleAhora++; else if ((t.pct || 0) > 0) cerca.push({ id: String(r.empresa_cliente_id), nombre: r.cliente, pct: t.pct, falta: t.falta, nivel: r.nivel, tri: t.trimestre }); }
+    });
+    cerca.sort((x, y) => (x.falta || 0) - (y.falta || 0));
+    // Cartera asignada (Odoo)
+    const cart = { activo: 0, s612: 0, s12: 0, nunca: 0 };
+    D.cli.forEach(c => { if ((c.equipo || '') !== E) return; const s = c.segmento || '';
+      if (s === 'Activo') cart.activo++; else if (s.startsWith('6 a 12')) cart.s612++; else if (s.startsWith('1 a 2') || s.includes('mas de')) cart.s12++; else if (s.startsWith('Nunca')) cart.nunca++; });
+    return { porMes, act: [...act.values()].sort((x, y) => y.venta - x.venta), perd: [...perd.values()].sort((x, y) => y.venta - x.venta),
+      zonas, pend, disp, fab, ords: ords.size, pcli: [...pc.values()].sort((x, y) => y.pend - x.pend), acu: as.length, cumpl, cumpleAhora, cerca, cart };
+  }
+
+  function contacto(id) {
+    const c = D.cli.get(String(id)); if (!c) return '';
+    const n = c.celular || c.telefono || '';
+    const tel = n ? `<a href="tel:${esc(String(n).replace(/[^\d+]/g, ''))}">📞 Llamar</a>` : '';
+    const w = c.celular && window.waLink && waLink(c.celular) ? `<a class="wa" href="${waLink(c.celular)}" target="_blank" rel="noopener">WhatsApp</a>` : '';
+    return tel + w;
+  }
+  const locDe = (id, z) => { const c = D.cli.get(String(id)); return esc((c && c.localidad) || z || ''); };
+  const fechaCorta = (f) => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(2, 4) : '—';
+
+  function render() {
+    const main = document.getElementById('mp-main');
+    const eqs = equiposDisponibles();
+    if (!eqs.length) { main.innerHTML = '<div class="empty-msg">No hay ventas de los últimos meses para mostrar.</div>'; return; }
+    if (!equipo || !eqs.includes(equipo)) equipo = eqs[0];
+    const R = calcular(equipo);
+    const vals = prev3.map(m => R.porMes[m] || 0);
+    const conVenta = vals.filter(x => x > 0);
+    const prom = conVenta.length ? conVenta.reduce((s, x) => s + x, 0) / conVenta.length : 0;
+    const cur = R.porMes[planMes] || 0, ant = R.porMes[anioAnt] || 0;
+    const mx = Math.max(...vals, ant, cur, 1);
+    const actualizado = D.meta && D.meta.actualizado ? new Date(D.meta.actualizado).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const esAdminUI = document.documentElement.dataset.rol === 'admin';
+
+    const sel = eqs.length > 1 ? `<select id="mp-eq">${eqs.map(e => `<option${e === equipo ? ' selected' : ''}>${esc(e)}</option>`).join('')}</select>` : `<b style="font-size:16px">${esc(equipo)}</b>`;
+    const barra = (m, v, cls, lab) => `<div class="mp-mes"><div class="v">${v ? fM(v) : '—'}</div><div class="b ${cls}" style="height:${Math.max(2, v / mx * 100)}px"></div>${lab}</div>`;
+    const meses = prev3.map((m, i) => barra(m, vals[i], '', corto(m))).join('') + (ant ? barra(anioAnt, ant, 'g', `${CORTOS[+anioAnt.slice(5, 7) - 1]} ${anioAnt.slice(0, 4)}`) : '') + barra(planMes, cur, 'c', `${corto(planMes)} (va)`);
+
+    // Zonas
+    const zs = Object.entries(R.zonas).sort((a, b) => b[1].venta - a[1].venta);
+    const totZ = zs.reduce((s, [, z]) => s + z.venta, 0) || 1, mxZ = zs.length ? zs[0][1].venta : 1;
+    const zonasHtml = zs.map(([n, z]) => `<div class="mp-row${zonaSel === n ? ' on' : ''}" data-zona="${esc(n)}"><div class="nm">${esc(n)}</div><div class="t"><i style="width:${Math.max(2, z.venta / mxZ * 100)}%"></i></div><div class="vv">${fM(z.venta)}<small>${z.cli.size} cliente${z.cli.size === 1 ? '' : 's'} · ${Math.round(z.venta / totZ * 100)}%</small></div></div>`).join('') || '<div class="mp-sub">Sin ventas en los últimos 3 meses.</div>';
+
+    // Clientes para recuperar (filtrables por zona)
+    const zonasPerd = [...new Set(R.perd.map(x => x.zona))];
+    const chips = zonasPerd.length > 1 ? `<div class="mp-chips"><span class="mp-chip${!zonaSel ? ' on' : ''}" data-zona="">Todas</span>${zonasPerd.map(z => `<span class="mp-chip${zonaSel === z ? ' on' : ''}" data-zona="${esc(z)}">${esc(z)}</span>`).join('')}</div>` : '';
+    const perdF = R.perd.filter(x => !zonaSel || x.zona === zonaSel);
+    const perdV = verRec ? perdF : perdF.slice(0, 10);
+    const recHtml = perdF.length ? `<table class="mp-tabla"><tr><th>Cliente</th><th class="oc">Zona</th><th class="num">Última compra</th><th class="num">Compró antes</th><th></th></tr>${perdV.map(x => `<tr><td><b>${esc(x.nombre)}</b><span class="sm">${locDe(x.id, x.zona)}</span></td><td class="oc">${esc(x.zona)}</td><td class="num">${fechaCorta(x.ultima)}</td><td class="num">${fM(x.venta)}</td><td class="mp-acc">${contacto(x.id)}</td></tr>`).join('')}</table>${perdF.length > 10 ? `<button class="mp-mas" data-mas="rec">${verRec ? 'Ver menos' : `Ver los ${perdF.length}`}</button>` : ''}`
+      : '<div class="mp-sub">No hay clientes que te hayan dejado de comprar' + (zonaSel ? ' en esta zona' : '') + '. 👏</div>';
+
+    // Mejores clientes 3 meses
+    const actF = R.act.filter(x => !zonaSel || x.zona === zonaSel);
+    const actV = verTop ? actF : actF.slice(0, 8);
+    const topHtml = actF.length ? `<table class="mp-tabla"><tr><th>Cliente</th><th class="num">Últimos 3 meses</th><th class="num oc">Última compra</th><th></th></tr>${actV.map(x => `<tr><td><b>${esc(x.nombre)}</b><span class="sm">${locDe(x.id, x.zona)}</span></td><td class="num">${fM(x.venta)}</td><td class="num oc">${fechaCorta(x.ultima)}</td><td class="mp-acc">${contacto(x.id)}</td></tr>`).join('')}</table>${actF.length > 8 ? `<button class="mp-mas" data-mas="top">${verTop ? 'Ver menos' : `Ver los ${actF.length}`}</button>` : ''}` : '<div class="mp-sub">Sin compras en esta zona.</div>';
+
+    // Pendiente
+    const pV = verPend ? R.pcli : R.pcli.slice(0, 8);
+    const pendHtml = `<div class="mp-mini"><div><div class="l">Vendido sin entregar</div><div class="v">${fM(R.pend)}</div><div class="mp-sub" style="margin:0">${R.ords} pedidos</div></div><div><div class="l">Listo para entregar</div><div class="v mp-ok">${fM(R.disp)}</div></div><div><div class="l">Espera fábrica / compra</div><div class="v mp-warn">${fM(R.fab)}</div></div></div>` +
+      (R.pcli.length ? `<table class="mp-tabla"><tr><th>Cliente</th><th class="num">Pendiente</th><th class="num oc">Listo</th><th class="num">Días</th><th></th></tr>${pV.map(x => `<tr><td><b>${esc(x.nombre)}</b><span class="sm">${x.ords.size} pedido${x.ords.size === 1 ? '' : 's'}</span></td><td class="num">${fM(x.pend)}</td><td class="num oc">${x.disp ? fM(x.disp) : '—'}</td><td class="num ${x.dias >= 30 ? 'mp-bad' : ''}">${x.dias}</td><td class="mp-acc">${contacto(x.id)}</td></tr>`).join('')}</table>${R.pcli.length > 8 ? `<button class="mp-mas" data-mas="pend">${verPend ? 'Ver menos' : `Ver los ${R.pcli.length}`}</button>` : ''}` : '<div class="mp-sub">No tenés pedidos pendientes.</div>');
+
+    // Acuerdos
+    let acuHtml;
+    if (!R.acu) acuHtml = '<div class="mp-sub">Tu equipo no tiene acuerdos comerciales cargados.</div>';
+    else {
+      const filas = [['Cumplieron los 3 trimestres', R.cumpl[3], '#34c759'], ['Cumplieron 2 de 3', R.cumpl[2], '#a3d65c'], ['Cumplieron 1 de 3', R.cumpl[1], '#f5a623'], ['Ninguno', R.cumpl[0], '#ff453a']];
+      const mxA = Math.max(...filas.map(f => f[1]), 1);
+      acuHtml = `<div class="mp-mini"><div><div class="l">Clientes con acuerdo</div><div class="v">${R.acu}</div></div><div><div class="l">Ya cumplen el trimestre</div><div class="v mp-ok">${R.cumpleAhora}</div></div><div><div class="l">Les falta poco o algo</div><div class="v mp-warn">${R.cerca.length}</div></div></div>` +
+        `<div class="mp-sub" style="margin:4px 0 2px">Trimestres cerrados de este año</div>` +
+        filas.map(([n, k, col]) => `<div class="mp-row" style="cursor:default"><div class="nm">${n}</div><div class="t"><i style="width:${Math.max(2, k / mxA * 100)}%;background:${col}"></i></div><div class="vv">${k} cliente${k === 1 ? '' : 's'}</div></div>`).join('') +
+        (R.cerca.length ? `<div class="mp-sub" style="margin:12px 0 4px">Para cumplir el trimestre en curso les falta… <b>(los más cerca primero)</b></div><table class="mp-tabla"><tr><th>Cliente</th><th class="num">Lleva</th><th class="num">Le falta</th><th></th></tr>${R.cerca.slice(0, 8).map(x => `<tr><td><b>${esc(x.nombre)}</b><span class="sm">${esc(x.nivel || '')}</span></td><td class="num">${Math.round(x.pct)}%</td><td class="num mp-warn">${fM(x.falta)}</td><td class="mp-acc">${contacto(x.id)}</td></tr>`).join('')}</table>` : '');
+    }
+
+    const c = R.cart;
+    const um = nomMes(prev3[2]).toLowerCase();
+    const tend = vals[2] > vals[1] * 1.05 ? `▲ ${um} subió` : vals[2] < vals[1] * 0.95 ? `▼ ${um} bajó` : `● ${um} estable`;
+    main.innerHTML = `
+      <div class="mp-top">${sel}<span class="mp-fecha">${actualizado ? 'Datos al ' + actualizado : ''} · montos sin IVA · venta = pedidos confirmados</span></div>
+      <div class="mp-kpis">
+        <div class="mp-kpi"><div class="l">Promedio por mes (${prev3.map(corto).join(', ')})</div><div class="v">${fM(prom)}</div><div class="s">${tend}</div></div>
+        <div class="mp-kpi"><div class="l">Llevás en ${nomMes(planMes).toLowerCase()}</div><div class="v">${fM(cur)}</div><div class="s">${ant ? `${nomMes(anioAnt).toLowerCase()} ${anioAnt.slice(0, 4)}: ${fM(ant)}` : '&nbsp;'}</div></div>
+        <div class="mp-kpi"><div class="l">Clientes que te compraron</div><div class="v">${R.act.length}</div><div class="s">en los últimos 3 meses</div></div>
+        <div class="mp-kpi"><div class="l">Te dejaron de comprar</div><div class="v mp-warn">${R.perd.length}</div><div class="s">compraban hasta hace un año</div></div>
+      </div>
+      <div class="mp-grid">
+        <div class="mp-card"><h3><span class="n">1</span>Cómo venís</h3><div class="mp-sub">Venta de los últimos 3 meses${ant ? ', el mismo mes del año pasado (gris)' : ''} y lo que llevás este mes (rayado)</div><div class="mp-meses">${meses}</div></div>
+        <div class="mp-card"><h3><span class="n">2</span>Dónde vendés</h3><div class="mp-sub">Venta de los últimos 3 meses por zona. Tocá una zona para filtrar tus clientes.</div>${zonasHtml}</div>
+        <div class="mp-card full"><h3><span class="n">3</span>Clientes para recuperar</h3><div class="mp-sub">Te compraron en los últimos 12 meses pero no en los últimos 3. "Compró antes" = lo que compró en ese período.</div>${chips}${recHtml}
+          ${c.activo + c.s612 + c.s12 + c.nunca ? `<div class="mp-sub" style="margin-top:10px">Tu cartera asignada en Odoo: <b>${c.activo}</b> activos · <b class="mp-warn">${c.s612}</b> de 6 a 12 meses sin comprar · <b class="mp-bad">${c.s12}</b> más de un año · <b>${c.nunca}</b> nunca compraron.</div>` : ''}</div>
+        <div class="mp-card"><h3><span class="n">4</span>Tus mejores clientes</h3><div class="mp-sub">Lo que más te compraron en los últimos 3 meses${zonaSel ? ' en ' + esc(zonaSel) : ''}</div>${topHtml}</div>
+        <div class="mp-card"><h3><span class="n">5</span>Tu pendiente</h3><div class="mp-sub">Seguilo con tus clientes y aprovechá el contacto para el próximo pedido</div>${pendHtml}</div>
+        <div class="mp-card full"><h3><span class="n">6</span>Tus acuerdos</h3><div class="mp-sub">Un cliente que no llega a su meta pierde el descuento: buena razón para llamarlo antes de fin de mes</div>${acuHtml}</div>
+        <div class="mp-card full mp-num" id="mp-num"><h3><span class="n">🎯</span>Mi número para ${nomMes(planMes).toLowerCase()}</h3>
+          <div class="mp-sub">Mirando todo esto: ¿cuánto creés que podés vender en ${nomMes(planMes).toLowerCase()}? Lo ve tu jefe de ventas.</div>
+          <label for="mp-monto">¿Cuánto creés que podés vender?</label><input id="mp-monto" inputmode="numeric" placeholder="$ 0">
+          <label for="mp-coment">¿Qué necesitás para llegar?</label><textarea id="mp-coment" placeholder="Ej.: stock de tal producto, una oferta para tal cliente, que salga tal pedido…"></textarea>
+          <div><button id="mp-guardar">Enviar mi número</button></div><div class="mp-estado" id="mp-estado"></div></div>
+        ${esAdminUI ? '<div class="mp-card full" id="mp-resp"><h3><span class="n">👀</span>Respuestas de los equipos</h3><div class="mp-sub">Cargando…</div></div>' : ''}
+      </div>`;
+    enlazar(); cargarMiNumero(); if (esAdminUI) cargarRespuestas();
+  }
+
+  function enlazar() {
+    const main = document.getElementById('mp-main');
+    const s = document.getElementById('mp-eq');
+    if (s) s.addEventListener('change', () => { equipo = s.value; zonaSel = null; verRec = verPend = verTop = false; render(); });
+    main.querySelectorAll('[data-zona]').forEach(el => el.addEventListener('click', () => { const z = el.dataset.zona || null; zonaSel = zonaSel === z ? null : z; render(); }));
+    main.querySelectorAll('[data-mas]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.mas; if (k === 'rec') verRec = !verRec; if (k === 'pend') verPend = !verPend; if (k === 'top') verTop = !verTop; render(); }));
+    const inp = document.getElementById('mp-monto');
+    inp.addEventListener('input', () => { const n = parseMiles(inp.value); inp.value = n ? '$ ' + miles(n) : ''; });
+    document.getElementById('mp-guardar').addEventListener('click', guardar);
+  }
+
+  async function cargarMiNumero() {
+    const est = document.getElementById('mp-estado');
+    try {
+      const { data, error } = await window.SB.from('plan_compromisos').select('monto, comentario, usuario, actualizado').eq('mes', planMes).eq('equipo_slug', slug(equipo)).maybeSingle();
+      if (error) throw error;
+      if (data) {
+        document.getElementById('mp-monto').value = data.monto ? '$ ' + miles(data.monto) : '';
+        document.getElementById('mp-coment').value = data.comentario || '';
+        est.innerHTML = `✅ Enviado por ${esc(data.usuario || '')} el ${new Date(data.actualizado).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })} · Podés cambiarlo cuando quieras.`;
+        document.getElementById('mp-guardar').textContent = 'Actualizar mi número';
+      }
+    } catch (e) { est.textContent = 'Todavía no se puede guardar el número (falta configurar la tabla en Supabase).'; }
+  }
+
+  async function guardar() {
+    const btn = document.getElementById('mp-guardar'), est = document.getElementById('mp-estado');
+    if (window.SIMULANDO) { est.textContent = 'Estás viendo como vendedor: no se guarda nada.'; return; }
+    const monto = parseMiles(document.getElementById('mp-monto').value);
+    if (!monto) { est.textContent = 'Escribí un monto.'; return; }
+    btn.disabled = true; est.textContent = 'Guardando…';
+    const { error } = await window.SB.rpc('guardar_compromiso', { p_mes: planMes, p_equipo_slug: slug(equipo), p_equipo: equipo, p_monto: monto, p_comentario: document.getElementById('mp-coment').value || null });
+    btn.disabled = false;
+    if (error) { est.textContent = '⚠️ No se pudo guardar: ' + error.message; return; }
+    cargarMiNumero();
+    if (document.getElementById('mp-resp')) cargarRespuestas();
+  }
+
+  async function cargarRespuestas() {
+    const box = document.getElementById('mp-resp'); if (!box) return;
+    const { data, error } = await window.SB.from('plan_compromisos').select('*').eq('mes', planMes);
+    if (error) { box.querySelector('.mp-sub').textContent = 'Falta correr el SQL de plan_compromisos en Supabase.'; return; }
+    const objs = (D.obj && D.obj[planMes]) || {};
+    const porSlug = {}; (data || []).forEach(r => { porSlug[r.equipo_slug] = r; });
+    const prom = {}; D.v.forEach(r => { if (prev3.includes(r.mes)) prom[eqDe(r)] = (prom[eqDe(r)] || 0) + (r.subtotal || 0) / 3; });
+    const nombres = [...new Set([...Object.keys(objs), ...(data || []).map(r => r.equipo)])].sort((a, b) => (objs[b] || 0) - (objs[a] || 0));
+    let tN = 0, tO = 0;
+    const filas = nombres.map(n => {
+      const r = porSlug[slug(n)], o = objs[n] || 0; if (r) tN += +r.monto || 0; tO += o;
+      const dif = r && o ? (r.monto / o - 1) * 100 : null;
+      return `<tr><td><b>${esc(n)}</b>${r && r.comentario ? `<span class="sm">💬 ${esc(r.comentario)}</span>` : ''}</td><td class="num">${fM(prom[n] || 0)}</td><td class="num">${r ? '<b>' + fM(r.monto) + '</b>' : '<span class="sm">sin respuesta</span>'}</td><td class="num">${o ? fM(o) : '—'}</td><td class="num ${dif === null ? '' : dif >= -5 ? 'mp-ok' : dif >= -20 ? 'mp-warn' : 'mp-bad'}">${dif === null ? '—' : (dif >= 0 ? '+' : '') + Math.round(dif) + '%'}</td></tr>`;
+    }).join('');
+    const resp = (data || []).length;
+    box.innerHTML = `<h3><span class="n">👀</span>Respuestas de los equipos</h3><div class="mp-sub">Solo lo ven los administradores. ${resp} de ${nombres.length} equipos respondieron.</div>
+      <table class="mp-tabla"><tr><th>Equipo</th><th class="num">Promedio 3 meses</th><th class="num">Su número</th><th class="num">Objetivo cargado</th><th class="num">Diferencia</th></tr>${filas}
+      <tr><td><b>Total</b></td><td></td><td class="num"><b>${fM(tN)}</b></td><td class="num"><b>${fM(tO)}</b></td><td></td></tr></table>`;
+  }
+
+  async function init() {
+    const main = document.getElementById('mp-main');
+    try { if (!cargando) cargando = cargar(); await cargando; render(); }
+    catch (e) { console.error('[Mi plan]', e); main.innerHTML = '<div class="empty-msg">No se pudieron cargar los datos.</div>'; cargando = null; }
+  }
+  return { init };
+})();
+</script>
 <script>
 const Configuracion = (function () {
   const SECCIONES = [
     ['panel', 'Panel General'], ['venta', 'Venta'], ['facturacion', 'Facturación'], ['pendiente', 'Pendiente'],
     ['stock', 'Stock'], ['cotizador', 'Cotizador'], ['unidades', 'Unidades'], ['margen', 'Costo y Margen'], ['clientes', 'Clientes'], ['acuerdos', 'Acuerdos'],
-    ['ofertas', 'Ofertas'],
+    ['ofertas', 'Ofertas'], ['miplan', 'Mi plan del mes'],
   ];
   // Lo que ve un vendedor (siempre solo lo de su equipo y sin costos)
-  const SECCIONES_VENDEDOR = ['panel', 'venta', 'facturacion', 'pendiente', 'stock', 'cotizador', 'clientes', 'acuerdos', 'ofertas'];
+  const SECCIONES_VENDEDOR = ['panel', 'venta', 'facturacion', 'pendiente', 'stock', 'cotizador', 'clientes', 'acuerdos', 'ofertas', 'miplan'];
   const NOMBRE_ROL = { admin: 'Administrador', lectura: 'Solo lectura', vendedor: 'Vendedor' };
   let EQUIPOS = null;
   async function cargarEquipos() {
