@@ -1601,7 +1601,9 @@ const PanelGeneral = (function() {
         badge.textContent = '⚠️ Sin datos automáticos';
       }
 
-      const meses = [...new Set(VENTAS.map(r=>r.mes))].filter(Boolean).sort().reverse();
+      // El mes en curso aparece siempre (aunque el equipo todavía no haya vendido), para poder ver su objetivo
+      const hoyD = new Date(), mesHoy = `${hoyD.getFullYear()}-${String(hoyD.getMonth()+1).padStart(2,'0')}`;
+      const meses = [...new Set([...VENTAS.map(r=>r.mes), mesHoy])].filter(Boolean).sort().reverse();
       const sel = document.getElementById('pg-month-select');
       meses.forEach(m => {
         const opt = document.createElement('option');
