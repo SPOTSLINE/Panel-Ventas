@@ -1810,7 +1810,12 @@ const PanelGeneral = (function() {
     const objetivosMes = OBJETIVOS[mesKey] || {};
     const ritmo = ritmoEsperado(mesKey);
 
-    let filas = Object.keys(ventaPorEquipo).map(eq => {
+    // Equipos a mostrar: los que vendieron este mes + los que tienen objetivo este mes o el anterior
+    // (así a principio de mes se pueden cargar los objetivos aunque el equipo todavía no haya vendido)
+    const [oy, om] = (mesKey || '0-1').split('-').map(Number);
+    const mesPrev = om === 1 ? `${oy - 1}-12` : `${oy}-${String(om - 1).padStart(2, '0')}`;
+    const equiposMes = new Set([...Object.keys(ventaPorEquipo), ...Object.keys(objetivosMes), ...Object.keys(OBJETIVOS[mesPrev] || {})]);
+    let filas = [...equiposMes].map(eq => {
       const venta = ventaPorEquipo[eq] || 0;
       const base = objetivosMes[eq] || 0;
       const superador = base * 1.15;
@@ -1910,7 +1915,7 @@ const PanelGeneral = (function() {
     const conObj = filas.filter(f => f.base > 0);
     const ventaTotal = filas.reduce((s,f)=>s+f.venta, 0);
     if (!conObj.length) {
-      el.innerHTML = `<div class="pg-hero-msg">Venta del mes: <b>${fM(ventaTotal)}</b>. Todavía no hay objetivos cargados para este mes — cargalos en el detalle por equipo y tocá <b>Guardar objetivos</b>.</div>`;
+      el.innerHTML = `<div class="pg-hero-msg">Venta del mes: <b>${fM(ventaTotal)}</b>. Todavía no hay objetivos cargados para este mes — cargalos en el detalle por equipo y tocá <b>Guardar objetivos</b>.</div>${barraFeriados(ritmo)}`;
       return;
     }
     const venta = conObj.reduce((s,f)=>s+f.venta, 0);
