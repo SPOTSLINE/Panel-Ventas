@@ -6014,7 +6014,7 @@ window.PREMIO = (function () {
 .mp-num button{margin-top:12px;background:var(--yellow);color:#1c1c1f;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:800;cursor:pointer}
 .mp-num button:disabled{opacity:.5;cursor:default}
 .mp-num .tip-mp{background:rgba(246,233,33,.08);border:1px solid rgba(246,233,33,.35);border-radius:10px;padding:10px 12px;margin:8px 0 4px;font-size:13.5px;line-height:1.5;color:#f2f2f4}
-.mp-num .tip-mp b{color:var(--yellow)}
+.mp-num .tip-mp b{color:#fff}
 .mp-num .mp-estado{margin-top:8px;font-size:13px;color:var(--muted-dark)}
 @media(max-width:900px){.mp-kpis{grid-template-columns:1fr 1fr}.mp-grid{grid-template-columns:1fr}.mp-row{grid-template-columns:110px 1fr 100px}
  .mp-tabla .oc{display:none}}
@@ -6216,10 +6216,10 @@ window.MP = (function () {
         <div class="mp-card"><h3><span class="n">5</span>Tu pendiente</h3><div class="mp-sub">Seguilo con tus clientes y aprovechá el contacto para el próximo pedido</div>${pendHtml}</div>
         <div class="mp-card full"><h3><span class="n">6</span>Tus acuerdos</h3><div class="mp-sub">Un cliente que no llega a su meta pierde el descuento: buena razón para llamarlo antes de fin de mes</div>${acuHtml}</div>
         <div class="mp-card full mp-num" id="mp-num"><h3><span class="n">🎯</span>Mi compromiso para ${nomMes(planMes).toLowerCase()}</h3>
-          <div class="mp-sub">Mirando todo esto: ¿cuánto te comprometés a vender en ${nomMes(planMes).toLowerCase()}?</div>
-          <div class="tip-mp">📦 <b>Tu número es tu compromiso, y con él se reserva tu mercadería.</b> Con los compromisos de todos se planifica qué se fabrica y qué se compra.
-            Si te comprometés a <b>$10M</b> y vendés <b>$20M</b>, esos $10M de más no estaban planificados y <b>se van a entregar más tarde</b>.
-            Si te quedás corto, la mercadería queda parada. Poné un número real: ni de más ni de menos.</div>
+          <div class="mp-sub">Mirando todo esto, ¿cuánto creés que vas a vender en ${nomMes(planMes).toLowerCase()}?</div>
+          <div class="tip-mp">💡 <b>Tu número nos ayuda a acompañarte.</b> Con lo que cada uno estima, fábrica y compras preparan la mercadería del mes.
+            Cuanto más cerca esté de lo que realmente vas a vender, mejor vamos a poder cumplirles a tus clientes con entregas a tiempo.
+            Si en el mes ves que vas a vender más o menos, lo podés actualizar cuando quieras.</div>
           <label for="mp-monto">Mi compromiso de venta</label><input id="mp-monto" inputmode="numeric" placeholder="$ 0">
           <label for="mp-coment">¿Qué necesitás para llegar?</label><textarea id="mp-coment" placeholder="Ej.: stock de tal producto, una oferta para tal cliente, que salga tal pedido…"></textarea>
           <div><button id="mp-guardar">Enviar mi compromiso</button></div><div class="mp-estado" id="mp-estado"></div></div>
