@@ -6013,6 +6013,8 @@ window.PREMIO = (function () {
 .mp-num textarea{min-height:70px;resize:vertical}
 .mp-num button{margin-top:12px;background:var(--yellow);color:#1c1c1f;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:800;cursor:pointer}
 .mp-num button:disabled{opacity:.5;cursor:default}
+.mp-num .tip-mp{background:rgba(246,233,33,.08);border:1px solid rgba(246,233,33,.35);border-radius:10px;padding:10px 12px;margin:8px 0 4px;font-size:13.5px;line-height:1.5;color:#f2f2f4}
+.mp-num .tip-mp b{color:var(--yellow)}
 .mp-num .mp-estado{margin-top:8px;font-size:13px;color:var(--muted-dark)}
 @media(max-width:900px){.mp-kpis{grid-template-columns:1fr 1fr}.mp-grid{grid-template-columns:1fr}.mp-row{grid-template-columns:110px 1fr 100px}
  .mp-tabla .oc{display:none}}
@@ -6213,11 +6215,14 @@ window.MP = (function () {
         <div class="mp-card"><h3><span class="n">4</span>Tus mejores clientes</h3><div class="mp-sub">Lo que más te compraron en los últimos 3 meses${zonaSel ? ' en ' + esc(zonaSel) : ''}</div>${topHtml}</div>
         <div class="mp-card"><h3><span class="n">5</span>Tu pendiente</h3><div class="mp-sub">Seguilo con tus clientes y aprovechá el contacto para el próximo pedido</div>${pendHtml}</div>
         <div class="mp-card full"><h3><span class="n">6</span>Tus acuerdos</h3><div class="mp-sub">Un cliente que no llega a su meta pierde el descuento: buena razón para llamarlo antes de fin de mes</div>${acuHtml}</div>
-        <div class="mp-card full mp-num" id="mp-num"><h3><span class="n">🎯</span>Mi número para ${nomMes(planMes).toLowerCase()}</h3>
-          <div class="mp-sub">Mirando todo esto: ¿cuánto creés que podés vender en ${nomMes(planMes).toLowerCase()}? Lo ve tu jefe de ventas.</div>
-          <label for="mp-monto">¿Cuánto creés que podés vender?</label><input id="mp-monto" inputmode="numeric" placeholder="$ 0">
+        <div class="mp-card full mp-num" id="mp-num"><h3><span class="n">🎯</span>Mi compromiso para ${nomMes(planMes).toLowerCase()}</h3>
+          <div class="mp-sub">Mirando todo esto: ¿cuánto te comprometés a vender en ${nomMes(planMes).toLowerCase()}?</div>
+          <div class="tip-mp">📦 <b>Tu número es tu compromiso, y con él se reserva tu mercadería.</b> Con los compromisos de todos se planifica qué se fabrica y qué se compra.
+            Si te comprometés a <b>$10M</b> y vendés <b>$20M</b>, esos $10M de más no estaban planificados y <b>se van a entregar más tarde</b>.
+            Si te quedás corto, la mercadería queda parada. Poné un número real: ni de más ni de menos.</div>
+          <label for="mp-monto">Mi compromiso de venta</label><input id="mp-monto" inputmode="numeric" placeholder="$ 0">
           <label for="mp-coment">¿Qué necesitás para llegar?</label><textarea id="mp-coment" placeholder="Ej.: stock de tal producto, una oferta para tal cliente, que salga tal pedido…"></textarea>
-          <div><button id="mp-guardar">Enviar mi número</button></div><div class="mp-estado" id="mp-estado"></div></div>
+          <div><button id="mp-guardar">Enviar mi compromiso</button></div><div class="mp-estado" id="mp-estado"></div></div>
         ${esAdminUI ? '<div class="mp-card full" id="mp-resp"><h3><span class="n">👀</span>Respuestas de los equipos</h3><div class="mp-sub">Cargando…</div></div>' : ''}
       </div>`;
     enlazar(); cargarMiNumero(); if (esAdminUI) cargarRespuestas();
@@ -6243,7 +6248,7 @@ window.MP = (function () {
         document.getElementById('mp-monto').value = data.monto ? '$ ' + miles(data.monto) : '';
         document.getElementById('mp-coment').value = data.comentario || '';
         est.innerHTML = `✅ Enviado por ${esc(data.usuario || '')} el ${new Date(data.actualizado).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })} · Podés cambiarlo cuando quieras.`;
-        document.getElementById('mp-guardar').textContent = 'Actualizar mi número';
+        document.getElementById('mp-guardar').textContent = 'Actualizar mi compromiso';
       }
     } catch (e) { est.textContent = 'Todavía no se puede guardar el número (falta configurar la tabla en Supabase).'; }
   }
